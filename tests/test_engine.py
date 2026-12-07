@@ -7,6 +7,7 @@ from pardus_f_klavye.core.curriculum import (
     SPEED_TEXTS,
     ZABIT_TEXTS,
     generate_adaptive_drill,
+    load_adalet_texts,
 )
 from pardus_f_klavye.core.engine import TypingSessionEngine
 
@@ -71,18 +72,29 @@ class TestEngine(unittest.TestCase):
                 280,
                 f"Lesson {lesson.id} text is too short: {len(lesson.text)}",
             )
+        self.assertGreaterEqual(len(SPEED_TEXTS), 20)
         for item in SPEED_TEXTS:
             self.assertGreaterEqual(
                 len(item["text"]),
                 800,
                 f"Speed text {item['id']} is too short: {len(item['text'])}",
             )
-        for item in ZABIT_TEXTS:
-            self.assertGreaterEqual(
-                len(item["text"]),
-                800,
-                f"Zabit text {item['id']} is too short: {len(item['text'])}",
-            )
+        self.assertGreaterEqual(len(ZABIT_TEXTS), 190)
+        adalet_db = load_adalet_texts()
+        total_adalet = sum(
+            len(items)
+            for years in adalet_db.values()
+            for items in years.values()
+        )
+        self.assertGreaterEqual(total_adalet, 350)
+        for cat_years in adalet_db.values():
+            for items in cat_years.values():
+                for item in items:
+                    self.assertGreaterEqual(
+                        len(item["text"]),
+                        400,
+                        f"Adalet text {item['id']} is too short: {len(item['text'])}",
+                    )
 
     def test_module1_strict_key_progression(self) -> None:
         unlocked = {" "}

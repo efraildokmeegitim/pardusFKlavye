@@ -245,6 +245,23 @@ def build_stylesheet(tokens: Dict[str, str]) -> str:
         font-size: 12px;
     }}
 
+    QListWidget {{
+        background-color: {t["bg_input"]};
+        color: {t["text_primary"]};
+        border: 1px solid {t["border"]};
+        border-radius: 10px;
+        padding: 4px;
+    }}
+    QListWidget::item {{
+        padding: 7px 10px;
+        border-radius: 6px;
+    }}
+    QListWidget::item:selected {{
+        background-color: {t["accent_soft"]};
+        color: {t["accent"]};
+        font-weight: 700;
+    }}
+
     QTabWidget::pane {{
         border: none;
     }}

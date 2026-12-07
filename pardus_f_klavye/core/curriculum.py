@@ -4,8 +4,11 @@ ve zayıf tuşlara özel adaptif alıştırma üreteci.
 
 from __future__ import annotations
 
+import json
 import random
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import Dict, List, Sequence
 
 
@@ -532,76 +535,244 @@ SPEED_TEXTS: List[Dict[str, str]] = [
             "güçlü topluluk iş birliği sayesinde daha güvenilir bir temel üzerinde yükselecektir."
         ),
     },
+    {
+        "id": "tarih_istanbul",
+        "title": "Boğazın İki Yakası",
+        "text": (
+            "İstanbul, iki kıtayı birbirine bağlayan eşsiz konumuyla binlerce yıldır farklı uygarlıklara ev sahipliği "
+            "yapmış kadim bir şehirdir. Sabah vapurlarının martı seslerine karışan düdükleri, şehrin uyanışını "
+            "haber verir. Tarihi yarımadanın dar sokaklarında yürürken yüzyıllar öncesinden kalma çeşmeler, camiler "
+            "ve taş hanlar insanı geçmişe doğru bir yolculuğa çıkarır. Öte yandan modern kütüphaneler, kültür "
+            "merkezleri ve üniversiteler bu köklü mirası geleceğe taşır. Gün batımında kızıl tonlara bürünen "
+            "Boğaziçi suları, hem şehrin sakinlerine hem de dünyanın dört bir yanından gelen ziyaretçilere unutulmaz "
+            "bir manzara sunar. Her semti ayrı bir hikaye anlatan bu büyük metropol, geçmiş ile bugünü aynı potada "
+            "ustalıkla eritmeye devam etmektedir. Galata Kulesi'nden Haliç'e uzanan manzara, akşam ışıklarıyla "
+            "birlikte bambaşka bir güzelliğe bürünür ve ziyaretçilerine şehrin bitmeyen enerjisini hissettirir."
+        ),
+    },
+    {
+        "id": "ergonomi_saglik",
+        "title": "Klavye Başında Ergonomi ve Duruş",
+        "text": (
+            "Uzun süre bilgisayar başında çalışan bireyler için doğru oturuş pozisyonu ve ergonomi kuralları büyük "
+            "önem taşır. Ekranın üst kenarı göz hizasında olmalı, sırt dik ve omuzlar gevşek bir biçimde desteklenmelidir. "
+            "Dirseklerin yaklaşık doksan derecelik açı yapması ve bileklerin klavye üzerinde bükülmeden düz tutulması "
+            "eklem sağlığını korur. F klavyede sık kullanılan harflerin temel sırada toplanması parmakların gereksiz "
+            "uzanma hareketlerini azaltarak kas yorgunluğunu en aza indirir. Her kırk beş dakikalık yoğun çalışmanın "
+            "ardından kısa bir mola verip gözleri uzağa odaklamak ve elleri hafifçe esnetmek verimliliği artırır. "
+            "Sağlıklı bir çalışma düzeni, hem hızınızı hem de uzun vadeli konforunuzu güvence altına alır. Ayakların "
+            "yere tam basması, uygun aydınlatma seçimi ve sessiz bir odaklanma ortamı da günlük performansınızı "
+            "doğrudan yukarı taşıyan önemli unsurlar arasında yer alır."
+        ),
+    },
+    {
+        "id": "ekonomi_uretkenlik",
+        "title": "Zaman Yönetimi ve Verimlilik",
+        "text": (
+            "Modern iş yaşamında zamanı verimli kullanabilmek, teknik bilgi kadar değerli bir yetkinliktir. "
+            "Günlük görevleri öncelik sırasına koymak, dikkat dağıtıcı unsurları azaltmak ve tek bir işe odaklanmak "
+            "üretkenliği belirgin biçimde yükseltir. Hızlı ve hatasız yazma becerisi de bu sürecin önemli bir "
+            "parçasıdır; çünkü düşünceleri gecikmeden kayda geçirmek toplantı notlarından rapor yazımına kadar her "
+            "alanda ciddi zaman kazandırır. Düzenli planlama yapan ekipler, hedeflerine daha az stresle ve daha "
+            "yüksek kaliteyle ulaşır. Küçük ama istikrarlı iyileştirmeler, aylar içinde büyük bir verimlilik farkına "
+            "dönüşür ve kurumsal başarıyı kalıcı kılar. Sabah saatlerinde zorlu görevleri tamamlamak, öğleden sonra "
+            "ise iletişim ve değerlendirme işlerine ağırlık vermek zihinsel enerjiyi çok daha dengeli biçimde korur."
+        ),
+    },
+    {
+        "id": "doga_iklim",
+        "title": "Ormanlar ve Su Döngüsü",
+        "text": (
+            "Yeryüzündeki yaşamın sürdürülebilirliği, orman ekosistemlerinin ve su kaynaklarının korunmasına doğrudan "
+            "bağlıdır. Ağaç kökleri yağmur sularını toprağın derinliklerine süzerek yer altı su rezervlerini besler ve "
+            "erozyonu önler. Aynı zamanda atmosferdeki karbonu tutarak iklim dengesinin korunmasında hayati bir rol "
+            "üstlenirler. Bir orman yangınında yalnızca ağaçlar değil, o bölgedeki binlerce canlı türünün yaşam alanı "
+            "da zarar görür. Bu nedenle doğayı korumak, atıkları azaltmak ve yenilenebilir enerji kaynaklarına yönelmek "
+            "tüm toplumun ortak sorumluluğudur. Gelecek kuşaklara temiz bir çevre bırakmak için bugün atılacak her "
+            "bilinçli adım yaşamsal değer taşımaktadır. Ağaçlandırma kampanyaları, geri dönüşüm projeleri ve su "
+            "tasarrufu alışkanlıkları bir araya geldiğinde doğanın kendini yenileme gücü belirgin biçimde artar."
+        ),
+    },
+    {
+        "id": "egitim_okuma",
+        "title": "Okuma Alışkanlığı ve Dil Zenginliği",
+        "text": (
+            "Düzenli kitap okuma alışkanlığı, bireyin kelime dağarcığını genişletir, ifade gücünü artırır ve farklı "
+            "bakış açıları kazanmasını sağlar. Dilin inceliklerini kavrayan bir kişi, hem sözlü iletişimde hem de "
+            "yazılı metinlerde düşüncelerini daha açık ve ikna edici biçimde aktarabilir. Özellikle klavye ile hızlı "
+            "yazma çalışmaları sırasında zengin bir kelime bilgisine sahip olmak, kelimelerin zihinde bütün olarak "
+            "tanınmasını kolaylaştırır. Romanlar, denemeler ve bilimsel makaleler okuyucuya hem yeni dünyaların "
+            "kapısını açar hem de dikkat süresini güçlendirir. Her gün ayrılacak yirmi dakikalık okuma zamanı bile "
+            "zihinsel gelişim üzerinde kalıcı ve olumlu etkiler bırakır. Farklı türlerde eserler okumak, hem "
+            "empati yeteneğini derinleştirir hem de karmaşık metinleri hızla kavrama becerisini geliştirir."
+        ),
+    },
+    {
+        "id": "uzay_astronomi",
+        "title": "Gökyüzüne Bakış ve Astronomi",
+        "text": (
+            "İnsanlık tarihinin en eski bilim dallarından biri olan astronomi, gece gökyüzündeki yıldızların hareketlerini "
+            "gözlemleme merakıyla başlamıştır. Günümüzde gelişmiş teleskoplar ve uzay gözlemevleri sayesinde milyarlarca "
+            "ışık yılı uzaklıktaki galaksilerin yapısı incelenebilmektedir. Güneş sistemimizdeki gezegenlerin yörüngeleri, "
+            "uyduların yüzey özellikleri ve dış gezegen arayışları bilim insanlarına evrenin oluşumu hakkında eşsiz "
+            "ipuçları sunar. Türkiye'de kurulan yüksek rakımlı gözlemevleri de uluslararası araştırmalara değerli "
+            "veriler sağlamaktadır. Evreni anlama çabası, yalnızca bilimsel bilgiyi değil, aynı zamanda günlük hayatta "
+            "kullandığımız pek çok ileri teknolojiyi de beraberinde getirmiştir. Uydu haberleşmesinden hassas "
+            "konumlandırma sistemlerine kadar pek çok yenilik, gökyüzüne duyulan bu merakın somut birer ürünüdür."
+        ),
+    },
+    {
+        "id": "mimari_sanat",
+        "title": "Geleneksel Türk Mimarisi",
+        "text": (
+            "Geleneksel Türk mimarisi, doğayla uyum, işlevsellik ve estetik denge ilkeleri üzerine kurulmuştur. "
+            "Taş, ahşap ve tuğla gibi yerel malzemelerin ustalıkla kullanıldığı tarihi yapılar, bulundukları coğrafyanın "
+            "iklim koşullarına kusursuz yanıt verir. Geniş saçaklar yaz sıcağında gölge sağlarken, kalın taş duvarlar "
+            "kış soğuğunu dışarıda tutar. Avlulu ev düzeni ise aile yaşamına hem ferahlık hem de mahremiyet kazandırır. "
+            "Selçuklu ve Osmanlı dönemlerinden günümüze ulaşan köprüler, medreseler ve kervansaraylar, mühendislik "
+            "zekasının sanatla nasıl bütünleştiğini gözler önüne serer. Bu kültürel mirasın korunarak gelecek nesillere "
+            "aktarılması büyük önem taşımaktadır. Günümüz mimarları da bu köklü gelenekten ilham alarak hem çevreye "
+            "duyarlı hem de modern yaşamın ihtiyaçlarına cevap veren özgün yapılar tasarlamaya devam etmektedir."
+        ),
+    },
+    {
+        "id": "tarim_anadolu",
+        "title": "Anadolu'da Tarım ve Toprak",
+        "text": (
+            "Dört mevsimin belirgin biçimde yaşandığı Anadolu coğrafyası, binlerce yıldır tarımsal üretimin en verimli "
+            "merkezlerinden biri olmuştur. Karadeniz'in çay ve fındık bahçelerinden Ege'nin zeytinliklerine, İç "
+            "Anadolu'nun uçsuz bucaksız buğday tarlalarından Akdeniz'in narenciye ovalarına kadar her bölge kendine "
+            "özgü ürünler yetiştirir. Günümüzde modern sulama teknikleri, toprak analizleri ve akıllı tarım uygulamaları "
+            "sayesinde hem ürün kalitesi artmakta hem de su kaynakları daha tasarruflu kullanılmaktadır. Yerel tohumların "
+            "korunması ve çiftçilerin bilimsel yöntemlerle desteklenmesi, gıda güvencesinin en sağlam teminatıdır. "
+            "Toprağın verimini koruyarak sürdürülebilir üretim yapmak, kırsal kalkınmayı hızlandırır ve gelecek "
+            "nesiller için sağlıklı besin kaynaklarının devamlılığını güvence altına alır."
+        ),
+    },
+    {
+        "id": "muzik_ritim",
+        "title": "Müzik, Ritim ve Parmak Koordinasyonu",
+        "text": (
+            "Müzik aleti çalmak ile on parmak klavye kullanmak arasında şaşırtıcı derecede güçlü bir benzerlik vardır. "
+            "Her iki beceride de parmakların bağımsız hareket edebilmesi, el-beyin koordinasyonu ve düzenli ritim duygusu "
+            "belirleyici rol oynar. Başlangıçta yavaş ve hatasız çalınan bir melodi zamanla nasıl hızlanıp akıcı hale "
+            "geliyorsa, F klavyede de önce doğruluğu oturtmak hızın kendiliğinden artmasını sağlar. Panik yapmadan, "
+            "eşit aralıklarla ve sabit bir tempoda tuşlara basmak kas hafızasını en hızlı biçimde geliştirir. "
+            "Her doğru vuruş bir sonraki hareketin zeminini hazırlar ve yazım sürecini zahmetsiz bir ritme dönüştürür. "
+            "Günde on beş dakikalık odaklanmış pratik bile birkaç hafta içinde parmakların tuşlarla kurduğu uyumu "
+            "gözle görülür biçimde güçlendirir ve yazım hatalarını belirgin ölçüde azaltır."
+        ),
+    },
+    {
+        "id": "hukuk_adalet",
+        "title": "Hukuk Devleti ve Adalet Kavramı",
+        "text": (
+            "Hukuk devleti ilkesi, toplum düzeninin temel güvencesi ve bireysel hakların en sağlam koruyucusudur. "
+            "Yasaların herkes için eşit biçimde uygulanması, yargı bağımsızlığı ve adil yargılanma hakkı çağdaş "
+            "demokrasilerin vazgeçilmez unsurlarıdır. Adalet teşkilatının etkin ve hızlı işlemesinde hakim ve savcılar "
+            "kadar, duruşma tutanaklarını ve resmi yazışmaları eksiksiz biçimde kayda geçiren zabıt katiplerinin de "
+            "büyük emeği vardır. Söylenen her sözü doğru, hızlı ve imla kurallarına uygun şekilde yazıya dökmek "
+            "yargılama sürecinin sağlıklı ilerlemesine doğrudan katkı sağlar. Bu nedenle mesleki titizlik ve sürekli "
+            "gelişim her kamu görevlisi için temel bir sorumluluktur. Zamanında ve hatasız hazırlanan tutanaklar, "
+            "hem vatandaşların adalete olan güvenini pekiştirir hem de kurumların iş yükünü düzenli biçimde azaltır."
+        ),
+    },
+    {
+        "id": "denizcilik_ulasim",
+        "title": "Denizler ve Liman Kentleri",
+        "text": (
+            "Üç tarafı denizlerle çevrili ülkemizde denizcilik kültürü ve liman kentleri tarih boyunca ekonomik ve "
+            "sosyal yaşamın merkezinde yer almıştır. Ticaret gemilerinin yanaştığı büyük limanlar, şehirlerin dış "
+            "dünyayla kurduğu en önemli köprülerdir. Sabahın erken saatlerinde denize açılan balıkçı tekneleri, "
+            "kıyıdaki hareketliliğin ilk işaretidir. Deniz taşımacılığı hem yüksek yük kapasitesi hem de düşük enerji "
+            "tüketimi sayesinde küresel ticaretin bel kemiğini oluşturur. Denizlerimizin temiz tutulması, kıyı "
+            "ekosistemlerinin korunması ve denizcilik eğitiminin güçlendirilmesi gelecek açısından büyük fırsatlar "
+            "sunmaktadır. Modern tersaneler ve çevre dostu gemi tasarımları, bu köklü sektörün sürdürülebilir "
+            "biçimde büyümesine, küresel rekabet gücünün artmasına ve yeni istihdam alanlarının oluşmasına doğrudan öncülük etmektedir."
+        ),
+    },
+    {
+        "id": "siber_guvenlik",
+        "title": "Dijital Dünyada Veri Güvenliği",
+        "text": (
+            "Bilgi teknolojilerinin hayatın her alanına yayılmasıyla birlikte kişisel verilerin ve kurumsal sistemlerin "
+            "korunması kritik bir öncelik haline gelmiştir. Güçlü parolalar kullanmak, yazılımları düzenli olarak "
+            "güncellemek ve kaynağı belirsiz bağlantılara karşı dikkatli olmak temel güvenlik alışkanlıkları arasındadır. "
+            "Açık kaynaklı işletim sistemleri, kodlarının herkes tarafından denetlenebilmesi sayesinde güvenlik "
+            "açıklarının hızla tespit edilip kapatılmasına olanak tanır. Kurumlarda yürütülen farkındalık eğitimleri, "
+            "teknik önlemler kadar önemlidir; çünkü güvenliğin en güçlü halkası bilinçli ve dikkatli kullanıcılardır. "
+            "Düzenli yedekleme alışkanlığı ve çok aşamalı kimlik doğrulama yöntemleri, olası veri kayıplarını "
+            "önlemede ve kurumsal sistem bütünlüğünü korumada hayati bir koruma kalkanı oluşturur."
+        ),
+    },
+    {
+        "id": "spor_disiplin",
+        "title": "Spor ve Zihinsel Dayanıklılık",
+        "text": (
+            "Düzenli spor yapmak yalnızca bedensel sağlığı güçlendirmekle kalmaz, aynı zamanda zihinsel odaklanma "
+            "ve stres yönetimi becerilerini de geliştirir. Uzun mesafe koşucuları nasıl nefeslerini ve adımlarını "
+            "yarış boyunca dengeli biçimde ayarlarsa, sınavlara veya yoğun projelere hazırlanan bireyler de enerjilerini "
+            "doğru yönetmeyi öğrenmelidir. Başarı tek seferlik büyük bir çabadan ziyade, her gün aksatmadan yapılan "
+            "küçük antrenmanların birikimidir. Zorluklar karşısında pes etmeden devam edebilme gücü, hem spor "
+            "sahalarında hem de mesleki yaşamda fark yaratan en önemli özelliktir. Her gün bir önceki günden biraz "
+            "daha iyi olmaya odaklanan bireyler, zamanla hem fiziksel hem de zihinsel kapasitelerinin sınırlarını "
+            "sağlıklı biçimde genişleterek mesleki ve kişisel yaşamlarında kalıcı başarılara imza atarlar."
+        ),
+    },
+    {
+        "id": "kutuphane_arsiv",
+        "title": "Kütüphaneler ve Bilgi Hafızası",
+        "text": (
+            "Kütüphaneler, insanlığın yüzyıllar boyunca biriktirdiği bilgiyi, sanatı ve düşünce mirasını koruyan "
+            "sessiz hazinelerdir. Eski el yazmalarından modern dijital arşivlere uzanan geniş koleksiyonlar, araştırmacılara "
+            "ve öğrencilere sınırsız bir öğrenme ortamı sunar. Günümüzde elektronik katalog sistemleri sayesinde aranan "
+            "bir kaynağa saniyeler içinde ulaşılabilmekte, nadir eserler dijital ortama aktarılarak yıpranmadan "
+            "korunabilmektedir. Sessiz okuma salonlarında çalışmak, odaklanma gücünü artırarak derinlemesine öğrenmeyi "
+            "teşvik eder. Bilgiye erişimin ücretsiz ve eşit olması, gelişen bir toplumun en güçlü göstergelerinden biridir. "
+            "Her yeni okuyucuyla birlikte kütüphaneler yalnızca kitapların saklandığı binalar değil, fikirlerin "
+            "filizlendiği ve toplumsal belleğin tazelendiği canlı kültür merkezleri haline dönüşür."
+        ),
+    },
+    {
+        "id": "gastronomi_mutfak",
+        "title": "Anadolu Mutfağının Zenginliği",
+        "text": (
+            "Anadolu mutfağı, binlerce yıllık kültürel etkileşimin ve zengin yerel ürün çeşitliliğinin bir araya "
+            "gelmesiyle şekillenmiş köklü bir gastronomi geleneğidir. Zeytinyağlı yemeklerden taş fırında pişen "
+            "ekmeklere, yöresel çorbalardan özenle hazırlanan tatlılara kadar her tarif bulunduğu bölgenin iklimini "
+            "ve yaşam biçimini yansıtır. Mevsiminde yetişen taze sebzeler, doğal baharatlar ve sabırla uygulanan "
+            "pişirme yöntemleri yemeklere benzersiz bir lezzet katar. Aynı sofra etrafında buluşmak, paylaşma ve "
+            "misafirperverlik kültürümüzün en sıcak geleneklerinden biri olarak nesilden nesile aktarılmaktadır. "
+            "Coğrafi işaretli ürünlerin korunması ve geleneksel tariflerin kayıt altına alınması, bu değerli mutfak "
+            "mirasının gelecekte de tüm özgünlüğünü ve zenginliğini koruyarak sağlıklı biçimde yaşamasını sağlamaktadır."
+        ),
+    },
 ]
 
 
-ZABIT_TEXTS: List[Dict[str, str]] = [
-    {
-        "id": "zabit_1",
-        "title": "Duruşma Tutanağı Örneği (Hukuk)",
-        "text": (
-            "Belirli gün ve saatte celse açıldı. Davacı vekili ile davalı vekilinin duruşma salonunda hazır oldukları "
-            "görüldü. Açık yargılamaya devam olundu. Dosya incelendi, gelen müzekkere cevaplarının okunarak dosya "
-            "arasına konulduğu anlaşıldı. Davacı vekilinden soruldu: Önceki beyanlarımızı tekrar ederiz, tanık "
-            "beyanlarına karşı yazılı beyanda bulunmak üzere tarafımıza süre verilmesini talep ederiz dedi. Davalı "
-            "vekilinden soruldu: Davanın reddine karar verilmesini talep ederiz, karşı tarafın süre talebine bir "
-            "diyeceğimiz yoktur dedi. Gereği düşünüldü: Taraf vekillerinin beyanlarının tutanağa geçirilmesine, "
-            "eksik hususların ikmali için ilgili kurumlara yeniden müzekkere yazılmasına ve duruşmanın ileri bir "
-            "tarihe ertelenmesine oy birliği ile karar verildi. Ayrıca bilirkişi raporunun taraflara tebliğinden "
-            "itibaren iki haftalık kesin süre içerisinde itirazlarını bildirmeleri hususunun ihtar edilmesine, "
-            "dosya masraflarının avanstan karşılanmasına ve tanıkların bir sonraki celsede hazır edilmesi için "
-            "davetiye çıkarılmasına karar verilerek duruşmaya son verildi. İşbu tutanak hazır bulunanlarca okunup "
-            "imza altına alındı."
-        ),
-    },
-    {
-        "id": "zabit_2",
-        "title": "İdari İşlem ve Tebligat Metni",
-        "text": (
-            "İlgili yönetmeliğin beşinci maddesi uyarınca yapılan başvuru, komisyon tarafından usul ve esas yönünden "
-            "ayrıntılı biçimde incelenmiştir. Başvuru sahibinin sunduğu belgelerin eksiksiz olduğu, yasal süreler "
-            "içerisinde kayıt altına alındığı ve gerekli harçların yatırıldığı tespit edilmiştir. Bununla birlikte, "
-            "kurum içi yazışmaların elektronik belge yönetim sistemi üzerinden yürütülmesi ve onaylanan kararın "
-            "ilgililere tebligat kanunu hükümleri doğrultusunda bildirilmesi gerekmektedir. Değerlendirme sürecinde "
-            "önceki dönem kararları ile yürürlükteki genelgeler karşılaştırılmış, uygulamada birlik sağlanması "
-            "amacıyla taşra teşkilatlarına bilgilendirme yazısı gönderilmesine karar verilmiştir. Yapılan denetimler "
-            "neticesinde arşiv kayıtlarının güncel tutulduğu, fiziksel dosyaların dijital ortama aktarıldığı ve "
-            "veri güvenliği tedbirlerinin eksiksiz uygulandığı görülmüştür. İşbu tutanak üç nüsha olarak düzenlenmiş, "
-            "okunarak doğruluğu anlaşıldıktan sonra hazır bulunanlarca imza altına alınmıştır."
-        ),
-    },
-    {
-        "id": "zabit_3",
-        "title": "Ceza Muhakemesi İfade Zaptı",
-        "text": (
-            "Kimlik tespitine geçildi. Tanık, olay tarihinde iş yerinde bulunduğunu, saat on dört sularında dışarıdan "
-            "gelen gürültü üzerine caddeye çıktığını ve taraflar arasında sözlü tartışma yaşandığını gördüğünü beyan "
-            "etti. Sorulması üzerine tarafları daha önceden tanımadığını, herhangi bir husumetinin bulunmadığını ve "
-            "gördüklerini tüm açıklığıyla anlattığını ifade etti. Çevredeki güvenlik kameralarının olay anını "
-            "kaydetmiş olabileceğini belirten tanık, polis ekipleri gelene kadar olay yerinden ayrılmadığını ve "
-            "görevlilere iletişim bilgilerini verdiğini sözlerine ekledi. Müdafi tarafından yöneltilen ek sorular "
-            "üzerine tanık, havanın açık ve görüş mesafesinin yeterli olduğunu, tartışmanın yaklaşık beş dakika "
-            "sürdüğünü ve sonrasında tarafların birbirinden uzaklaştığını yeniden teyit etti. Beyanı kendisine "
-            "yüksek sesle okundu, yazılanların söylediklerine tamamen uygun olduğunu bildirmesi üzerine tutanağın "
-            "altı birlikte imzalandı."
-        ),
-    },
-    {
-        "id": "zabit_4",
-        "title": "Sözleşme ve Borçlar Hukuku Metni",
-        "text": (
-            "Taraflar arasında akdedilen hizmet sözleşmesi kapsamında yüklenici, belirlenen teknik şartnameye uygun "
-            "olarak yazılım teslimatını zamanında gerçekleştirmeyi taahhüt eder. İşveren ise sözleşme bedelini "
-            "kabul tutanağının imzalanmasını takip eden on beş iş günü içinde belirlenen banka hesabına ödeyecektir. "
-            "Mücbir sebep hallerinde taraflar durumu derhal yazılı olarak bildirmekle yükümlüdür. Yüklenici, işin "
-            "ifası sırasında elde ettiği her türlü ticari ve teknik bilgiyi gizli tutacağını, üçüncü kişilerle "
-            "paylaşmayacağını ve sözleşme sona erdikten sonra da bu yükümlülüğün devam edeceğini kabul eder. "
-            "Teslim edilen sistemde ortaya çıkabilecek yazılım hatalarının garanti süresi boyunca ücretsiz olarak "
-            "giderilmesi, bakım ve güncelleme raporlarının aylık olarak işverene sunulması kararlaştırılmıştır. "
-            "İşbu sözleşmeden doğabilecek uyuşmazlıklarda Ankara mahkemeleri ve icra daireleri yetkili kılınmıştır."
-        ),
-    },
-]
+_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+
+@lru_cache(maxsize=1)
+def load_adalet_texts() -> Dict[str, Dict[str, List[Dict[str, str]]]]:
+    """Adalet Bakanlığı resmi uygulama sınavı metinlerini (zabıt, icra, cte) yükler."""
+    json_path = _DATA_DIR / "adalet_metinleri.json"
+    if not json_path.exists():
+        return {"zabit": {}, "icra": {}, "cte": {}}
+    with json_path.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _build_zabit_texts() -> List[Dict[str, str]]:
+    data = load_adalet_texts()
+    zabit_by_year = data.get("zabit", {})
+    result: List[Dict[str, str]] = []
+    for year in sorted(zabit_by_year.keys(), reverse=True):
+        result.extend(zabit_by_year[year])
+    return result
+
+
+ZABIT_TEXTS: List[Dict[str, str]] = _build_zabit_texts()
 
 
 # Zayıf tuş odaklı adaptif alıştırma için Türkçe kelime havuzu
