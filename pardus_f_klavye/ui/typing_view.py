@@ -441,7 +441,7 @@ class TypingView(QWidget):
         win_end = min(len(text), cursor + 380)
 
         parts: list[str] = [
-            f"<div style=\"font-family:'Ubuntu Mono','DejaVu Sans Mono',monospace;"
+            f"<div style=\"font-family:'Ubuntu Mono','Cascadia Mono','Consolas','DejaVu Sans Mono',monospace;"
             f"font-size:{font_size}px;line-height:1.65;letter-spacing:0.4px;\">"
         ]
 

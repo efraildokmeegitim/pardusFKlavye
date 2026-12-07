@@ -116,7 +116,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.curriculum_view = CurriculumView(self.store)
         self.typing_view = TypingView(self.store, self.sound, theme_name=self.theme_name)
-        self.speed_exam_view = SpeedExamView()
+        self.speed_exam_view = SpeedExamView(self.store)
         self.analytics_view = AnalyticsView(self.store, theme_name=self.theme_name)
         self.settings_view = SettingsView(self.store)
 

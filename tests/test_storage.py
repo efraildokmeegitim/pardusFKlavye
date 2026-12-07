@@ -1,11 +1,13 @@
 """SQLite3 ProgressStore testleri."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from pardus_f_klavye.core.engine import KeyStatAccumulator, SessionResult
 from pardus_f_klavye.core.storage import ProgressStore
+from pardus_f_klavye.core.text_importer import import_texts_from_file
 
 
 class TestStorage(unittest.TestCase):
@@ -52,6 +54,44 @@ class TestStorage(unittest.TestCase):
 
             store.reset_progress()
             self.assertEqual(store.get_summary_stats()["total_sessions"], 0)
+            store.close()
+
+    def test_custom_texts_crud_and_importer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            db_path = tmp_dir / "custom.db"
+            store = ProgressStore(db_path=db_path)
+
+            tid = store.add_custom_text("Deneme Metin", "Türkçe F klavye çalışması.", "Hukuk")
+            items = store.list_custom_texts()
+            self.assertEqual(len(items), 1)
+            self.assertEqual(items[0]["id"], tid)
+            self.assertEqual(items[0]["category"], "Hukuk")
+
+            # TXT (UTF-8) & CP1254
+            txt_file = tmp_dir / "ornek.txt"
+            txt_file.write_text("  Merhaba   Pardus\nF klavye  ", encoding="utf-8")
+            imported_txt = import_texts_from_file(txt_file)
+            self.assertEqual(len(imported_txt), 1)
+            self.assertEqual(imported_txt[0]["text"], "Merhaba Pardus F klavye")
+
+            cp_file = tmp_dir / "cp1254.txt"
+            cp_file.write_bytes("Şule ılık çay içti".encode("cp1254"))
+            imported_cp = import_texts_from_file(cp_file)
+            self.assertEqual(imported_cp[0]["text"], "Şule ılık çay içti")
+
+            # JSON
+            json_file = tmp_dir / "ek.json"
+            json_file.write_text(
+                json.dumps([{"title": "Ek 1", "text": "Birinci ek metin", "category": "Zabıt"}]),
+                encoding="utf-8",
+            )
+            imported_json = import_texts_from_file(json_file)
+            self.assertEqual(len(imported_json), 1)
+            self.assertEqual(imported_json[0]["title"], "Ek 1")
+
+            store.delete_custom_text(tid)
+            self.assertEqual(store.list_custom_texts(), [])
             store.close()
 
 

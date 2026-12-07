@@ -54,6 +54,14 @@ class TestLayout(unittest.TestCase):
         self.assertIn(Finger.R_PINKY, fingers)
         self.assertIn("Shift", instr)
 
+    def test_windows_scancode_mapping(self) -> None:
+        # Windows PS/2 Set 1: A(30)->u, F(33)->a, J(36)->k, T(35)+AltGr->₺, Enter(28)->\n
+        self.assertEqual(resolve_input(30, "a", False, False, virtual_f_mode=True, platform_name="win32"), "u")
+        self.assertEqual(resolve_input(33, "f", False, False, virtual_f_mode=True, platform_name="win32"), "a")
+        self.assertEqual(resolve_input(36, "j", False, False, virtual_f_mode=True, platform_name="win32"), "k")
+        self.assertEqual(resolve_input(35, "", False, True, virtual_f_mode=True, platform_name="win32"), "₺")
+        self.assertEqual(resolve_input(28, "\r", False, False, virtual_f_mode=True, platform_name="win32"), "\n")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import os
 import struct
+import sys
 import wave
 from pathlib import Path
 from typing import Dict
@@ -31,9 +32,14 @@ def _write_wav(path: Path, samples: list[float], sample_rate: int = 22050) -> No
 
 
 def _ensure_sound_assets() -> Dict[str, Path]:
-    xdg_cache = os.environ.get("XDG_CACHE_HOME")
-    base = Path(xdg_cache) if xdg_cache else Path.home() / ".cache"
-    sound_dir = base / "pardus-f-klavye" / "sounds"
+    if sys.platform == "win32":
+        local_app = os.environ.get("LOCALAPPDATA")
+        base = Path(local_app) if local_app else Path.home() / "AppData" / "Local"
+        sound_dir = base / "PardusFKlavye" / "cache" / "sounds"
+    else:
+        xdg_cache = os.environ.get("XDG_CACHE_HOME")
+        base = Path(xdg_cache) if xdg_cache else Path.home() / ".cache"
+        sound_dir = base / "pardus-f-klavye" / "sounds"
     sr = 22050
 
     click_path = sound_dir / "click.wav"

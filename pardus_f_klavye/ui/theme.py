@@ -73,7 +73,7 @@ def build_stylesheet(tokens: Dict[str, str]) -> str:
     QMainWindow, QWidget {{
         background-color: {t["bg_app"]};
         color: {t["text_primary"]};
-        font-family: "Ubuntu", "Cantarell", "DejaVu Sans", sans-serif;
+        font-family: "Ubuntu", "Cantarell", "Segoe UI", "DejaVu Sans", sans-serif;
         font-size: 14px;
     }}
 

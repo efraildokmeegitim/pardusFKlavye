@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+import sys
 from typing import Dict, List, Optional, Tuple
 
 
@@ -193,11 +194,33 @@ for _k in ALL_KEYS:
 CHAR_TO_KEY[" "] = (KEY_BY_ID["SPCE"], False, False)
 CHAR_TO_KEY["\n"] = (KEY_BY_ID["RET_HOME"], False, False)
 
-# Fiziksel X11/evdev scancode -> KeyDef (Sanal F Klavye modu için)
+# Fiziksel X11/evdev scancode -> KeyDef (Linux Sanal F Klavye modu)
 SCANCODE_TO_KEY: Dict[int, KeyDef] = {}
 for _k in ALL_KEYS:
     if _k.scancode not in SCANCODE_TO_KEY:
         SCANCODE_TO_KEY[_k.scancode] = _k
+
+# Windows PS/2 Set 1 donanım tarama kodları -> KeyDef (Windows Sanal F Klavye modu)
+_WIN_KEY_SCANCODES: Dict[str, int] = {
+    "TLDE": 41, "AE01": 2, "AE02": 3, "AE03": 4, "AE04": 5, "AE05": 6,
+    "AE06": 7, "AE07": 8, "AE08": 9, "AE09": 10, "AE10": 11, "AE11": 12,
+    "AE12": 13, "BKSP": 14,
+    "TAB": 15, "AD01": 16, "AD02": 17, "AD03": 18, "AD04": 19, "AD05": 20,
+    "AD06": 21, "AD07": 22, "AD08": 23, "AD09": 24, "AD10": 25, "AD11": 26,
+    "AD12": 27, "RET_TOP": 28,
+    "CAPS": 58, "AC01": 30, "AC02": 31, "AC03": 32, "AC04": 33, "AC05": 34,
+    "AC06": 35, "AC07": 36, "AC08": 37, "AC09": 38, "AC10": 39, "AC11": 40,
+    "BKSL": 43, "RET_HOME": 28,
+    "LSHF": 42, "LSGT": 86, "AB01": 44, "AB02": 45, "AB03": 46, "AB04": 47,
+    "AB05": 48, "AB06": 49, "AB07": 50, "AB08": 51, "AB09": 52, "AB10": 53,
+    "RSHF": 54,
+    "SPCE": 57,
+}
+WIN_SCANCODE_TO_KEY: Dict[int, KeyDef] = {
+    win_sc: KEY_BY_ID[key_id]
+    for key_id, win_sc in _WIN_KEY_SCANCODES.items()
+    if key_id in KEY_BY_ID
+}
 
 
 def get_opposite_shift_key_id(finger: Finger) -> Optional[str]:
@@ -247,22 +270,28 @@ def resolve_input(
     shift_pressed: bool,
     altgr_pressed: bool,
     virtual_f_mode: bool = True,
+    platform_name: Optional[str] = None,
 ) -> Optional[str]:
     """Klavye olayından üretilen Türkçe F karakterini çözümler.
 
-    - virtual_f_mode=True: Fiziksel Q/F klavye fark etmeksizin evdev scancode'u
-      doğrudan Türkçe F Klavye karakterine çevirir.
-    - virtual_f_mode=False: Sistem klavyesinin (ör. `setxkbmap tr f`) ürettiği
-      `text` karakterini doğrudan kullanır.
+    - virtual_f_mode=True: Fiziksel Q/F klavye fark etmeksizin Linux (X11/evdev)
+      veya Windows tarama kodunu doğrudan Türkçe F Klavye karakterine çevirir.
+    - virtual_f_mode=False: Sistem klavyesinin (ör. `setxkbmap tr f` veya Windows
+      Türkçe F) ürettiği `text` karakterini doğrudan kullanır.
     """
     if not virtual_f_mode:
         if text == "\r":
             return "\n"
         return text if text else None
 
-    key_def = SCANCODE_TO_KEY.get(scancode)
+    plat = platform_name or sys.platform
+    is_win = plat == "win32"
+    sc_map = WIN_SCANCODE_TO_KEY if is_win else SCANCODE_TO_KEY
+    enter_sc = 28 if is_win else 36
+
+    key_def = sc_map.get(scancode)
     if key_def is None or key_def.is_modifier:
-        if scancode == 36:  # Return
+        if scancode == enter_sc:  # Return
             return "\n"
         return text if text and len(text) == 1 and ord(text) >= 32 else None
 

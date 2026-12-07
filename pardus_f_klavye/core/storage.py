@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -12,9 +13,14 @@ from pardus_f_klavye.core.engine import SessionResult
 
 
 def default_db_path() -> Path:
-    xdg_data = os.environ.get("XDG_DATA_HOME")
-    base = Path(xdg_data) if xdg_data else Path.home() / ".local" / "share"
-    data_dir = base / "pardus-f-klavye"
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+        data_dir = base / "PardusFKlavye"
+    else:
+        xdg_data = os.environ.get("XDG_DATA_HOME")
+        base = Path(xdg_data) if xdg_data else Path.home() / ".local" / "share"
+        data_dir = base / "pardus-f-klavye"
     data_dir.mkdir(parents=True, exist_ok=True)
     return data_dir / "progress.db"
 
@@ -62,6 +68,14 @@ class ProgressStore:
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS custom_texts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'genel',
+                text TEXT NOT NULL,
+                created_at TEXT NOT NULL
             );
             """
         )
@@ -288,4 +302,32 @@ class ProgressStore:
         cur = self._conn.cursor()
         cur.execute("DELETE FROM sessions")
         cur.execute("DELETE FROM key_stats")
+        self._conn.commit()
+
+    def add_custom_text(self, title: str, text: str, category: str = "genel") -> int:
+        now_iso = datetime.now().isoformat(timespec="seconds")
+        cleaned_title = " ".join(title.split()) or "Ek Metin"
+        cleaned_text = " ".join(text.split())
+        cleaned_cat = " ".join(category.split()) or "genel"
+        cur = self._conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO custom_texts (title, category, text, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (cleaned_title, cleaned_cat, cleaned_text, now_iso),
+        )
+        self._conn.commit()
+        return int(cur.lastrowid)
+
+    def list_custom_texts(self) -> List[Dict[str, Any]]:
+        cur = self._conn.cursor()
+        rows = cur.execute(
+            "SELECT id, title, category, text, created_at FROM custom_texts ORDER BY id DESC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def delete_custom_text(self, text_id: int) -> None:
+        cur = self._conn.cursor()
+        cur.execute("DELETE FROM custom_texts WHERE id = ?", (text_id,))
         self._conn.commit()
