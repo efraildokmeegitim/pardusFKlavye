@@ -2,7 +2,12 @@
 
 import unittest
 
-from pardus_f_klavye.core.curriculum import LESSONS, generate_adaptive_drill
+from pardus_f_klavye.core.curriculum import (
+    LESSONS,
+    SPEED_TEXTS,
+    ZABIT_TEXTS,
+    generate_adaptive_drill,
+)
 from pardus_f_klavye.core.engine import TypingSessionEngine
 
 
@@ -58,6 +63,39 @@ class TestEngine(unittest.TestCase):
         drill = generate_adaptive_drill(["ğ", "ş"], length=100)
         self.assertGreaterEqual(len(drill), 80)
         self.assertTrue(any(c in drill for c in ("ğ", "ş")))
+
+    def test_texts_are_sufficiently_long(self) -> None:
+        for lesson in LESSONS:
+            self.assertGreaterEqual(
+                len(lesson.text),
+                280,
+                f"Lesson {lesson.id} text is too short: {len(lesson.text)}",
+            )
+        for item in SPEED_TEXTS:
+            self.assertGreaterEqual(
+                len(item["text"]),
+                800,
+                f"Speed text {item['id']} is too short: {len(item['text'])}",
+            )
+        for item in ZABIT_TEXTS:
+            self.assertGreaterEqual(
+                len(item["text"]),
+                800,
+                f"Zabit text {item['id']} is too short: {len(item['text'])}",
+            )
+
+    def test_module1_strict_key_progression(self) -> None:
+        unlocked = {" "}
+        m1_lessons = [l for l in LESSONS if l.id.startswith("m1_")]
+        self.assertEqual(len(m1_lessons), 6)
+        for lesson in m1_lessons:
+            unlocked.update(lesson.new_keys)
+            unexpected = set(lesson.text) - unlocked
+            self.assertEqual(
+                unexpected,
+                set(),
+                f"Lesson {lesson.id} contains unlocked-violating chars: {unexpected}",
+            )
 
 
 if __name__ == "__main__":

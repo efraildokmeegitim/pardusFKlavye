@@ -174,7 +174,7 @@ class MainWindow(QMainWindow):
     def _start_adaptive(self) -> None:
         weak = self.store.get_weak_keys(limit=6)
         keys = [w["key"] for w in weak]
-        drill_text = generate_adaptive_drill(keys, length=160)
+        drill_text = generate_adaptive_drill(keys, length=380)
         key_label = ", ".join(keys) if keys else "Türkçe özel harfler (ğ, ş, ü, ö, ç, ı)"
         self.typing_view.start_session(
             text=drill_text,

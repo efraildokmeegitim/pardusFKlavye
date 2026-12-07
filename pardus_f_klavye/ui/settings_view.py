@@ -115,6 +115,17 @@ class SettingsView(QWidget):
         row_font.addStretch(1)
         cu_lay.addLayout(row_font)
 
+        row_len = QHBoxLayout()
+        row_len.addWidget(QLabel("Ders Metni Uzunluğu:"))
+        self.cmb_lesson_length = QComboBox()
+        self.cmb_lesson_length.addItem("Normal (1x — Önerilen)", "normal")
+        self.cmb_lesson_length.addItem("Uzun (2x — Yoğun Pratik)", "long")
+        self.cmb_lesson_length.addItem("Maraton (3x — Dayanıklılık)", "marathon")
+        self.cmb_lesson_length.currentIndexChanged.connect(self._save)
+        row_len.addWidget(self.cmb_lesson_length)
+        row_len.addStretch(1)
+        cu_lay.addLayout(row_len)
+
         root.addWidget(card_ui)
 
         # Veri Yönetimi
@@ -134,7 +145,16 @@ class SettingsView(QWidget):
         root.addStretch(1)
 
     def load_from_store(self) -> None:
-        for w in (self.chk_virtual_f, self.chk_strict, self.chk_sound, self.chk_guides, self.cmb_theme, self.spn_font):
+        widgets = (
+            self.chk_virtual_f,
+            self.chk_strict,
+            self.chk_sound,
+            self.chk_guides,
+            self.cmb_theme,
+            self.spn_font,
+            self.cmb_lesson_length,
+        )
+        for w in widgets:
             w.blockSignals(True)
 
         self.chk_virtual_f.setChecked(self.store.get_setting("virtual_f_mode", True))
@@ -147,7 +167,11 @@ class SettingsView(QWidget):
         idx = 1 if theme == "light" else 0
         self.cmb_theme.setCurrentIndex(idx)
 
-        for w in (self.chk_virtual_f, self.chk_strict, self.chk_sound, self.chk_guides, self.cmb_theme, self.spn_font):
+        len_val = str(self.store.get_setting("lesson_length", "normal"))
+        len_idx = {"normal": 0, "long": 1, "marathon": 2}.get(len_val, 0)
+        self.cmb_lesson_length.setCurrentIndex(len_idx)
+
+        for w in widgets:
             w.blockSignals(False)
 
     def _save(self) -> None:
@@ -156,6 +180,7 @@ class SettingsView(QWidget):
         self.store.set_setting("sound_enabled", self.chk_sound.isChecked())
         self.store.set_setting("show_guides", self.chk_guides.isChecked())
         self.store.set_setting("font_size", int(self.spn_font.value()))
+        self.store.set_setting("lesson_length", self.cmb_lesson_length.currentData() or "normal")
         self.settings_updated.emit()
 
     def _on_theme_selected(self) -> None:

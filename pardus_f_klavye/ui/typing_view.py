@@ -280,9 +280,17 @@ class TypingView(QWidget):
             "target_wpm": target_wpm,
             "target_accuracy": target_accuracy,
         }
+        effective_text = text.strip()
+        if mode == "lesson":
+            length_pref = str(self.store.get_setting("lesson_length", "normal"))
+            repeat_map = {"normal": 1, "long": 2, "marathon": 3}
+            repeats = repeat_map.get(length_pref, 1)
+            if repeats > 1:
+                effective_text = " ".join([effective_text] * repeats)
+
         strict = self.store.get_setting("strict_mode", True)
         self.engine = TypingSessionEngine(
-            text=text,
+            text=effective_text,
             mode=mode,
             lesson_id=lesson_id,
             title=title,
@@ -423,9 +431,14 @@ class TypingView(QWidget):
         text = self.engine.text
         cursor = self.engine.cursor
 
-        # Performans için görünür pencereyi makul tut (uzun metinlerde)
-        win_start = max(0, cursor - 220)
-        win_end = min(len(text), cursor + 420)
+        # Aktif imleç her zaman görünür kalsın diye kelime sınırından kayan pencere
+        if cursor <= 75:
+            win_start = 0
+        else:
+            raw_start = cursor - 75
+            space_idx = text.rfind(" ", 0, raw_start)
+            win_start = (space_idx + 1) if space_idx != -1 else raw_start
+        win_end = min(len(text), cursor + 380)
 
         parts: list[str] = [
             f"<div style=\"font-family:'Ubuntu Mono','DejaVu Sans Mono',monospace;"
