@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pardus F Klavye
+GenericName=F Klavye Öğrenme Uygulaması
+Comment=Pardus için 24 aşamalı Türkçe F Klavye (TS 2117) öğrenme ve Zabıt Katipliği sınav uygulaması
+Exec=pardus-f-klavye
+Icon=pardus-f-klavye
+Terminal=false
+Categories=Education;Office;Utility;
+Keywords=klavye;f klavye;on parmak;pardus;zabıt katipliği;yazım;
+StartupWMClass=pardus-f-klavye

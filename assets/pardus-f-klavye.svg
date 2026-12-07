@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="#131A24" stroke="#22B8CF" stroke-width="4"/>
+  <rect x="24" y="28" width="80" height="56" rx="12" fill="#1D2836" stroke="#314258" stroke-width="2"/>
+  <text x="64" y="69" text-anchor="middle" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="38" font-weight="700" fill="#22B8CF">F</text>
+  <rect x="34" y="94" width="60" height="10" rx="5" fill="#F59E0B"/>
+</svg>
