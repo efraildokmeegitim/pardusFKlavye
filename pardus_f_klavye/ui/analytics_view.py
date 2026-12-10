@@ -1,16 +1,21 @@
-"""İstatistikler, gelişim grafiği, F Klavye ısı haritası ve zayıf tuş analizi ekranı."""
+"""İstatistikler, günlük hedef, başarı rozetleri, gelişim grafiği, ısı haritası ve dışa aktarma."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
+    QFileDialog,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QMessageBox,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QTableWidget,
@@ -20,26 +25,27 @@ from PyQt6.QtWidgets import (
 )
 
 from pardus_f_klavye.core.curriculum import LESSONS
+from pardus_f_klavye.core.exporter import export_report_pdf, export_sessions_csv
+from pardus_f_klavye.core.gamification import evaluate_badges, get_today_practice_minutes
 from pardus_f_klavye.core.storage import ProgressStore
 from pardus_f_klavye.ui.keyboard_widget import KeyboardWidget
 from pardus_f_klavye.ui.theme import get_tokens
 
 
 class TrendChartWidget(QWidget):
-    """Son oturumların Net KDK ve Doğruluk eğrisini çizen QPainter grafiği."""
+    """Son oturumların Net KDK eğrisini çizen QPainter grafiği."""
 
     def __init__(self, theme_name: str = "dark", parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.tokens = get_tokens(theme_name)
         self._sessions: List[Dict] = []
-        self.setMinimumHeight(190)
+        self.setMinimumHeight(180)
 
     def set_theme(self, theme_name: str) -> None:
         self.tokens = get_tokens(theme_name)
         self.update()
 
     def set_sessions(self, sessions: List[Dict]) -> None:
-        # Kronolojik sıra (eskiden yeniye)
         self._sessions = list(reversed(sessions))
         self.update()
 
@@ -72,7 +78,6 @@ class TrendChartWidget(QWidget):
         wpms = [float(s.get("net_wpm", 0.0)) for s in self._sessions]
         max_wpm = max(40.0, max(wpms) * 1.15)
 
-        # Yatay kılavuz çizgileri
         painter.setFont(QFont("Ubuntu", 9))
         for step in range(5):
             ratio = step / 4.0
@@ -83,7 +88,6 @@ class TrendChartWidget(QWidget):
             val = int(max_wpm * ratio)
             painter.drawText(QRectF(6, y - 8, 34, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(val))
 
-        # Eğri noktaları
         n = len(self._sessions)
         pts: List[QPointF] = []
         for i, wpm in enumerate(wpms):
@@ -107,14 +111,21 @@ class TrendChartWidget(QWidget):
 
 
 class AnalyticsView(QWidget):
-    """Kullanıcı performans özeti, ısı haritası, zayıf tuşlar ve geçmiş tablosu."""
+    """Kullanıcı performans özeti, rozetler, günlük hedef, ısı haritası ve dışa aktarma."""
 
     start_adaptive_requested = pyqtSignal()
 
-    def __init__(self, store: ProgressStore, theme_name: str = "dark", parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        store: ProgressStore,
+        theme_name: str = "dark",
+        profile_name: str = "Varsayılan Öğrenci",
+        parent: Optional[QWidget] = None,
+    ) -> None:
         super().__init__(parent)
         self.store = store
         self.theme_name = theme_name
+        self.profile_name = profile_name
         self._build_ui()
         self.refresh()
 
@@ -123,12 +134,27 @@ class AnalyticsView(QWidget):
         outer.setContentsMargins(24, 18, 24, 18)
         outer.setSpacing(12)
 
-        title = QLabel("Performans ve Tuş Analizi")
+        hdr = QHBoxLayout()
+        col = QVBoxLayout()
+        title = QLabel("Performans, Rozetler ve Tuş Analizi")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Hız gelişiminizi, tuş bazlı doğruluk ısı haritanızı ve zayıf noktalarınızı inceleyin.")
+        subtitle = QLabel("Günlük hedefinizi, rozetlerinizi, tuş ısı haritanızı ve raporlarınızı yönetin.")
         subtitle.setObjectName("MutedText")
-        outer.addWidget(title)
-        outer.addWidget(subtitle)
+        col.addWidget(title)
+        col.addWidget(subtitle)
+        hdr.addLayout(col, 1)
+
+        btn_pdf = QPushButton("📄 PDF Karne İndir")
+        btn_pdf.setObjectName("SecondaryBtn")
+        btn_pdf.clicked.connect(self._export_pdf)
+
+        btn_csv = QPushButton("📊 CSV Dışa Aktar")
+        btn_csv.setObjectName("SecondaryBtn")
+        btn_csv.clicked.connect(self._export_csv)
+
+        hdr.addWidget(btn_pdf)
+        hdr.addWidget(btn_csv)
+        outer.addLayout(hdr)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -147,6 +173,32 @@ class AnalyticsView(QWidget):
         for frame, _ in (self.kpi_avg_wpm, self.kpi_max_wpm, self.kpi_acc, self.kpi_done):
             kpi_row.addWidget(frame, 1)
         lay.addLayout(kpi_row)
+
+        # Günlük Hedef Kartı
+        goal_card = QFrame()
+        goal_card.setObjectName("Card")
+        g_lay = QVBoxLayout(goal_card)
+        g_lay.setContentsMargins(16, 12, 16, 12)
+        g_lay.setSpacing(6)
+        self.lbl_goal = QLabel("Bugünkü Çalışma: 0 / 15 dk")
+        self.lbl_goal.setObjectName("SectionTitle")
+        self.bar_goal = QProgressBar()
+        self.bar_goal.setMaximum(100)
+        self.bar_goal.setFixedHeight(10)
+        self.bar_goal.setTextVisible(False)
+        g_lay.addWidget(self.lbl_goal)
+        g_lay.addWidget(self.bar_goal)
+        lay.addWidget(goal_card)
+
+        # Başarı Rozetleri
+        lbl_badges = QLabel("Başarı Rozetleri")
+        lbl_badges.setObjectName("SectionTitle")
+        lay.addWidget(lbl_badges)
+        self.badges_host = QWidget()
+        self.badges_grid = QGridLayout(self.badges_host)
+        self.badges_grid.setContentsMargins(0, 0, 0, 0)
+        self.badges_grid.setSpacing(10)
+        lay.addWidget(self.badges_host)
 
         # Gelişim Grafiği
         lbl_chart = QLabel("Hız Gelişim Grafiği (Net KDK)")
@@ -228,12 +280,45 @@ class AnalyticsView(QWidget):
         self.chart.set_theme(theme_name)
         self.heatmap_kb.set_theme(theme_name)
 
+    def set_store(self, store: ProgressStore, profile_name: str) -> None:
+        self.store = store
+        self.profile_name = profile_name
+        self.refresh()
+
     def refresh(self) -> None:
         summary = self.store.get_summary_stats()
         self.kpi_avg_wpm[1].setText(f"{summary['avg_wpm']:.1f}")
         self.kpi_max_wpm[1].setText(f"{summary['max_wpm']:.1f}")
         self.kpi_acc[1].setText(f"%{summary['avg_accuracy']:.1f}")
         self.kpi_done[1].setText(f"{summary['completed_lessons']} / {len(LESSONS)}  (Seri: {summary['daily_streak']} gün)")
+
+        goal_min = max(5, int(self.store.get_setting("daily_goal_minutes", 15)))
+        today_min = get_today_practice_minutes(self.store)
+        pct = min(100, int((today_min / goal_min) * 100))
+        self.lbl_goal.setText(f"Bugünkü Çalışma Hedefi: {today_min:.1f} / {goal_min} dk (%{pct})")
+        self.bar_goal.setValue(pct)
+
+        # Rozetleri güncelle
+        while self.badges_grid.count():
+            item = self.badges_grid.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.deleteLater()
+
+        for idx, b in enumerate(evaluate_badges(self.store)):
+            card = QFrame()
+            card.setObjectName("HeroCard" if b.earned else "Card")
+            b_lay = QVBoxLayout(card)
+            b_lay.setContentsMargins(10, 8, 10, 8)
+            b_lay.setSpacing(2)
+            l_t = QLabel(f"{b.icon}  {b.title}")
+            l_t.setStyleSheet("font-weight:700;font-size:13px;" + ("" if b.earned else "opacity:0.55;"))
+            l_d = QLabel(b.description)
+            l_d.setObjectName("MutedText")
+            l_d.setWordWrap(True)
+            b_lay.addWidget(l_t)
+            b_lay.addWidget(l_d)
+            self.badges_grid.addWidget(card, idx // 5, idx % 5)
 
         sessions = self.store.get_recent_sessions(limit=25)
         self.chart.set_sessions(sessions)
@@ -260,3 +345,27 @@ class AnalyticsView(QWidget):
             self.table.setItem(r, 2, QTableWidgetItem(f"{float(s.get('net_wpm', 0)):.1f}"))
             self.table.setItem(r, 3, QTableWidgetItem(f"%{float(s.get('accuracy', 0)):.1f}"))
             self.table.setItem(r, 4, QTableWidgetItem(f"{float(s.get('duration_sec', 0)):.0f} sn"))
+
+    def _export_pdf(self) -> None:
+        out_path, _ = QFileDialog.getSaveFileName(
+            self, "PDF Karne Kaydet", str(Path.home() / "pardus-f-klavye-karne.pdf"), "PDF (*.pdf)"
+        )
+        if not out_path:
+            return
+        try:
+            export_report_pdf(self.store, self.profile_name, out_path)
+            QMessageBox.information(self, "Başarılı", f"PDF karne kaydedildi:\n{out_path}")
+        except Exception as exc:
+            QMessageBox.warning(self, "Hata", f"PDF oluşturulamadı: {exc}")
+
+    def _export_csv(self) -> None:
+        out_path, _ = QFileDialog.getSaveFileName(
+            self, "CSV Dışa Aktar", str(Path.home() / "pardus-f-klavye-oturumlar.csv"), "CSV (*.csv)"
+        )
+        if not out_path:
+            return
+        try:
+            export_sessions_csv(self.store, out_path)
+            QMessageBox.information(self, "Başarılı", f"CSV dosyası kaydedildi:\n{out_path}")
+        except Exception as exc:
+            QMessageBox.warning(self, "Hata", f"CSV dışa aktarılamadı: {exc}")

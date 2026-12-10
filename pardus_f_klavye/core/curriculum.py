@@ -863,3 +863,82 @@ def generate_adaptive_drill(weak_keys: Sequence[str], length: int = 380) -> str:
         current_len += len(word) + 1
 
     return " ".join(pieces)
+
+
+SYLLABLE_DRILLS: List[Dict[str, str]] = [
+    {
+        "id": "syl_ikili",
+        "title": "Sık İkili Harfler (ar, en, an, er, in, la)",
+        "description": "Türkçede en sık tekrarlanan harf çiftlerini refleks haline getirin.",
+        "text": (
+            "ar er an en in la le ka ke ma me ta te da de ra re ya ye sa se "
+            "karar veren insan erken gelir alan derin kararlı erdemli yarınlar "
+            "anlamlı kelimeler sıralanır kalemler defterler masalar sandalyeler "
+            "karar veren insan erken gelir alan derin kararlı erdemli yarınlar "
+            "anlamlı kelimeler sıralanır zamanla parmaklar bu ikili geçişleri "
+            "hiç düşünmeden aynı ritimde yazar"
+        ),
+    },
+    {
+        "id": "syl_ekler",
+        "title": "Türkçe Yapım ve Çekim Ekleri (-lar, -ler, -lık, -yor)",
+        "description": "Türkçenin sondan eklemeli yapısındaki ekleri tek hamlede yazın.",
+        "text": (
+            "çalışmalarımız değerlendiriliyor hazırlıklarımız tamamlanıyor "
+            "öğrencilerimiz kitaplıklardan yararlanıyorlar görevliler belgeleri "
+            "dosyalıyorlar yönetmelikler güncellenmektedir başvurular dikkatle "
+            "incelenmektedir kararlılığımız sürüyor verimliliğimiz artıyor "
+            "düzenlilik başarının anahtarıdır çalışmalarımız değerlendiriliyor "
+            "hazırlıklarımız tamamlanıyor ve sonuçlar paylaşılıyor"
+        ),
+    },
+    {
+        "id": "syl_sesli_sessiz",
+        "title": "Sesli–Sessiz Akışı (Sol–Sağ El Dengesi)",
+        "description": "F klavyenin sol el sesli, sağ el sessiz dağılımıyla yüksek tempo yakalayın.",
+        "text": (
+            "al el il ol ul öl ül ak ek ik ok uk ök ük at et it ot ut öt üt "
+            "kala kele kili kolo kulu kümü tüle tale tilo tola tulu kalem "
+            "kilim kulak kelam kitap kalıp kural karar kanun kademe kaide "
+            "akıl emek ilim onay umut özen ümit kalem kilim kulak kelam "
+            "kitap kalıp kural karar kanun düzenli ritimle akıcı yazım"
+        ),
+    },
+    {
+        "id": "syl_ozel_harfler",
+        "title": "Türkçe Özel Harfler (ğ, ş, ç, ö, ü, ı)",
+        "description": "Türkçeye özgü altı harfi içeren yoğun kelimelerle hata oranını sıfırlayın.",
+        "text": (
+            "yağmur güneş çiçek öğle ümit ışık çağrı şafak çizgi öykü ürün ılık "
+            "bağış şekil çabuk ölçü ünvan ırmak dağlık şükür çeşme ödül üslup "
+            "ısı ağaç şenlik çözüm örgü üçgen ılıman yağış şerit çalışma "
+            "öğrenci üzüm ızgara çağdaş şöhret çetin özenli üretken ışıklı "
+            "yağmur güneş çiçek öğle ümit ışık çağrı şafak çizgi öykü ürün ılık"
+        ),
+    },
+    {
+        "id": "syl_resmi_kaliplar",
+        "title": "Resmi Yazışma ve Hukuk Kalıpları",
+        "description": "Zabıt katipliği ve devlet yazışmalarında sık geçen kalıp ifadeler.",
+        "text": (
+            "gereği düşünüldü karar verildi arz ederim bilgilerinize sunulur "
+            "gereğini rica ederim dosya incelendi duruşmaya devam olundu "
+            "taraf vekillerinin beyanları tutanağa geçirildi tebligat kanunu "
+            "hükümleri uyarınca işlem yapılmasına oy birliği ile karar verildi "
+            "işbu tutanak okunarak imza altına alındı gereği düşünüldü "
+            "karar verildi bilgilerinize sunulur gereğini rica ederim"
+        ),
+    },
+    {
+        "id": "syl_capraz_ritim",
+        "title": "Sağ–Sol El Çapraz Ritim Antrenmanı",
+        "description": "Her tuşta el değiştiren kelimelerle maksimum vuruş hızına ulaşın.",
+        "text": (
+            "elma kale masa kasa yasa lale dere tepe kese neşe gece hece "
+            "fener kemer sepet demet melek felek çekiç beşik eşik aşık "
+            "elma kale masa kasa yasa lale dere tepe kese neşe gece hece "
+            "fener kemer sepet demet melek felek çekiç beşik eşik aşık "
+            "parmaklar iki el arasında dengeli biçimde gidip geldikçe hız artar"
+        ),
+    },
+]

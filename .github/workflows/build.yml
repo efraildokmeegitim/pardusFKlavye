@@ -1,0 +1,51 @@
+name: Build Pardus & Windows Packages
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PyQt6 and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtmultimedia dpkg-dev
+      - name: Run unit and UI smoke tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m unittest discover -s tests -v
+      - name: Build Pardus .deb package
+        run: bash packaging/build_deb.sh
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pardus-f-klavye-deb
+          path: dist/*.deb
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PyQt6 pyinstaller
+      - name: Run unit and UI smoke tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s tests -v
+      - name: Build Windows EXE
+        run: |
+          python -m PyInstaller --noconfirm --clean --noconsole --onefile --name "PardusFKlavye" --add-data "pardus_f_klavye\data\adalet_metinleri.json;pardus_f_klavye\data" --add-data "assets\pardus-f-klavye.svg;assets" run.py
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pardus-f-klavye-windows-exe
+          path: dist/PardusFKlavye.exe

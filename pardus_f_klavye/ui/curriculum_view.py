@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from pardus_f_klavye.core.curriculum import LESSONS, Lesson, MODULES
+from pardus_f_klavye.core.curriculum import LESSONS, Lesson, MODULES, SYLLABLE_DRILLS
 from pardus_f_klavye.core.storage import ProgressStore
 
 
@@ -25,6 +25,7 @@ class CurriculumView(QWidget):
 
     start_lesson_requested = pyqtSignal(object)  # Lesson
     start_adaptive_requested = pyqtSignal()
+    start_syllable_requested = pyqtSignal(dict)  # syllable drill dict
 
     def __init__(self, store: ProgressStore, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -121,7 +122,41 @@ class CurriculumView(QWidget):
             grid_host.setLayout(grid)
             self.container_layout.addWidget(grid_host)
 
+        # Türkçe Hece & Ritim Antrenmanları
+        lbl_syl = QLabel("Türkçe Hece & Ritim Antrenmanları (Bigram / Ekler)")
+        lbl_syl.setObjectName("SectionTitle")
+        self.container_layout.addWidget(lbl_syl)
+
+        syl_grid = QGridLayout()
+        syl_grid.setSpacing(12)
+        for idx, drill in enumerate(SYLLABLE_DRILLS):
+            card = QFrame()
+            card.setObjectName("Card")
+            lay = QVBoxLayout(card)
+            lay.setContentsMargins(16, 14, 16, 14)
+            lay.setSpacing(6)
+            l_t = QLabel(drill["title"])
+            l_t.setStyleSheet("font-size: 14px; font-weight: 700;")
+            l_d = QLabel(drill["description"])
+            l_d.setObjectName("MutedText")
+            l_d.setWordWrap(True)
+            btn = QPushButton("Ritim Çalış →")
+            btn.setObjectName("SecondaryBtn")
+            btn.clicked.connect(lambda _=False, d=drill: self.start_syllable_requested.emit(d))
+            lay.addWidget(l_t)
+            lay.addWidget(l_d, 1)
+            lay.addWidget(btn, alignment=Qt.AlignmentFlag.AlignRight)
+            syl_grid.addWidget(card, idx // 2, idx % 2)
+
+        syl_host = QWidget()
+        syl_host.setLayout(syl_grid)
+        self.container_layout.addWidget(syl_host)
+
         self.container_layout.addStretch(1)
+
+    def set_store(self, store: ProgressStore) -> None:
+        self.store = store
+        self.refresh()
 
     def _make_lesson_card(self, lesson: Lesson, stats: Optional[dict]) -> QFrame:
         card = QFrame()

@@ -62,9 +62,41 @@ LIGHT_TOKENS: Dict[str, str] = {
     "key_subtext": "#64748B",
 }
 
+HIGH_CONTRAST_TOKENS: Dict[str, str] = {
+    "name": "high_contrast",
+    "bg_app": "#000000",
+    "bg_rail": "#080808",
+    "bg_surface": "#0E0E0E",
+    "bg_elevated": "#181818",
+    "bg_input": "#000000",
+    "border": "#FFFFFF",
+    "border_strong": "#FFD60A",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#F1F5F9",
+    "text_muted": "#CBD5E1",
+    "accent": "#FFD60A",
+    "accent_hover": "#FFE45E",
+    "accent_soft": "#2B2400",
+    "accent_text": "#000000",
+    "amber": "#FFD60A",
+    "amber_soft": "#2B2400",
+    "success": "#00F5D4",
+    "success_soft": "#002B25",
+    "danger": "#FF4D6D",
+    "danger_soft": "#33000D",
+    "key_bg": "#111111",
+    "key_border": "#FFFFFF",
+    "key_text": "#FFFFFF",
+    "key_subtext": "#E2E8F0",
+}
+
 
 def get_tokens(theme_name: str) -> Dict[str, str]:
-    return LIGHT_TOKENS if theme_name == "light" else DARK_TOKENS
+    if theme_name == "light":
+        return LIGHT_TOKENS
+    if theme_name == "high_contrast":
+        return HIGH_CONTRAST_TOKENS
+    return DARK_TOKENS
 
 
 def build_stylesheet(tokens: Dict[str, str]) -> str:

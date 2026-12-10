@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 import struct
+import subprocess
 import sys
 import wave
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 from PyQt6.QtCore import QUrl
 
@@ -74,10 +76,21 @@ def _ensure_sound_assets() -> Dict[str, Path]:
             samples.append(0.24 * env * math.sin(2 * math.pi * freq * t))
         _write_wav(finish_path, samples, sr)
 
+    metronome_path = sound_dir / "metronome.wav"
+    if not metronome_path.exists():
+        # Kısa tahta vuruşlu metronom tıkı (22ms)
+        n = int(sr * 0.022)
+        samples = [
+            0.26 * math.exp(-i / (sr * 0.004)) * math.sin(2 * math.pi * 1250 * i / sr)
+            for i in range(n)
+        ]
+        _write_wav(metronome_path, samples, sr)
+
     return {
         "click": click_path,
         "error": error_path,
         "finish": finish_path,
+        "metronome": metronome_path,
     }
 
 
@@ -115,3 +128,68 @@ class SoundManager:
                 effect.play()
         except Exception:
             pass
+
+
+class DictationSpeaker:
+    """Türkçe metni sesli dikte için arka planda okur (spd-say / espeak / Windows TTS)."""
+
+    def __init__(self) -> None:
+        self._proc: Optional[subprocess.Popen[str]] = None
+
+    @staticmethod
+    def is_available() -> bool:
+        if sys.platform == "win32":
+            return shutil.which("powershell") is not None
+        return any(shutil.which(cmd) for cmd in ("spd-say", "espeak-ng", "espeak"))
+
+    def speak(self, text: str) -> bool:
+        self.stop()
+        cleaned = " ".join(text.split())[:1500]
+        if not cleaned:
+            return False
+        try:
+            if sys.platform == "win32":
+                safe = cleaned.replace("'", " ")
+                ps_cmd = (
+                    "Add-Type -AssemblyName System.Speech; "
+                    "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                    f"$s.Speak('{safe}')"
+                )
+                self._proc = subprocess.Popen(
+                    ["powershell", "-NoProfile", "-Command", ps_cmd],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return True
+
+            if shutil.which("spd-say"):
+                self._proc = subprocess.Popen(
+                    ["spd-say", "-l", "tr", "-r", "-20", cleaned],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return True
+            for bin_name in ("espeak-ng", "espeak"):
+                if shutil.which(bin_name):
+                    self._proc = subprocess.Popen(
+                        [bin_name, "-v", "tr", "-s", "135", cleaned],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                    return True
+        except Exception:
+            self._proc = None
+        return False
+
+    def stop(self) -> None:
+        if self._proc is not None:
+            try:
+                self._proc.terminate()
+            except Exception:
+                pass
+            self._proc = None
+        if sys.platform.startswith("linux") and shutil.which("spd-say"):
+            try:
+                subprocess.run(["spd-say", "-C"], capture_output=True, timeout=1)
+            except Exception:
+                pass

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -237,21 +238,13 @@ class TypingSessionEngine:
         return min(1.0, self.cursor / len(self.text))
 
     def _compute_zabit_words(self) -> tuple[int, int, int]:
-        """Yazılan kısmı kelime bazında değerlendirir."""
+        """Yazılan kısmı kelime hizalaması (difflib) ile değerlendirir."""
         typed_str = "".join(self.typed_chars).strip()
         if not typed_str:
             return 0, 0, 0
         typed_words = typed_str.split()
         expected_words = self.text[: self.cursor].strip().split()
-        correct = 0
-        wrong = 0
-        for idx, tw in enumerate(typed_words):
-            if idx < len(expected_words) and tw == expected_words[idx]:
-                correct += 1
-            else:
-                wrong += 1
-        net = max(0, correct - wrong)
-        return correct, wrong, net
+        return align_zabit_words(expected_words, typed_words)
 
     def build_result(self) -> SessionResult:
         duration = self.elapsed_seconds()
@@ -301,3 +294,67 @@ class TypingSessionEngine:
             zabit_net_words=z_net,
             per_key_stats=dict(self.per_key_stats),
         )
+
+
+def align_zabit_words(expected_words: List[str], typed_words: List[str]) -> tuple[int, int, int]:
+    """Kelime atlama veya ekleme hatalarını kaydırmadan doğru/yanlış/net kelime hesaplar."""
+    if not typed_words:
+        return 0, 0, 0
+    matcher = difflib.SequenceMatcher(a=expected_words, b=typed_words, autojunk=False)
+    correct = 0
+    wrong = 0
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            correct += j2 - j1
+        elif tag in ("replace", "insert"):
+            wrong += j2 - j1
+        elif tag == "delete":
+            # Metin sonundaki yazılmamış kelimeler değil, aradan atlanan kelimeler yanlış sayılır
+            if j1 < len(typed_words):
+                wrong += i2 - i1
+    net = max(0, correct - wrong)
+    return correct, wrong, net
+
+
+def evaluate_free_text_exam(
+    reference_text: str,
+    typed_text: str,
+    duration_sec: float,
+    title: str = "İki Pencere Sınavı",
+) -> SessionResult:
+    """İki Pencere (serbest yazım) sınavını Adalet Bakanlığı kurallarıyla değerlendirir."""
+    ref_words = reference_text.split()
+    typed_words = typed_text.split()
+    correct, wrong, net = align_zabit_words(ref_words, typed_words)
+
+    total_w = correct + wrong
+    error_ratio = (wrong / total_w) if total_w > 0 else 1.0
+    passed = net >= 90 and error_ratio <= 0.40
+    stars = (3 if net >= 120 else (2 if net >= 100 else 1)) if passed else 0
+
+    safe_dur = max(1.0, duration_sec)
+    minutes = safe_dur / 60.0
+    total_chars = len(typed_text)
+    gwpm = round((total_chars / 5.0) / minutes, 1)
+    acc = round((correct / total_w) * 100.0, 1) if total_w > 0 else 0.0
+    nwpm = round(gwpm * (acc / 100.0), 1)
+    cpm_val = round((total_chars / safe_dur) * 60.0, 1)
+
+    return SessionResult(
+        mode="zabit_exam",
+        lesson_id=None,
+        title=title,
+        duration_sec=round(safe_dur, 2),
+        gross_wpm=gwpm,
+        net_wpm=nwpm,
+        cpm=cpm_val,
+        accuracy=acc,
+        total_typed=total_chars,
+        errors=wrong,
+        max_streak=correct,
+        stars=stars,
+        passed=passed,
+        zabit_correct_words=correct,
+        zabit_wrong_words=wrong,
+        zabit_net_words=net,
+    )

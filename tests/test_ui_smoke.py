@@ -24,7 +24,7 @@ class TestUISmoke(unittest.TestCase):
             store = ProgressStore(db_path=Path(tmp) / "ui.db")
             apply_theme(self.app, "dark")
             win = MainWindow(store=store)
-            for idx in range(5):
+            for idx in range(6):
                 win._switch_page(idx)
             win._toggle_theme()
             win.close()
