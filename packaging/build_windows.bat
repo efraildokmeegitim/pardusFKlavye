@@ -15,8 +15,10 @@ python -m PyInstaller ^
   --noconsole ^
   --onefile ^
   --name "PardusFKlavye" ^
+  --icon "assets\pardus-f-klavye.ico" ^
   --add-data "pardus_f_klavye\data\adalet_metinleri.json;pardus_f_klavye\data" ^
   --add-data "assets\pardus-f-klavye.svg;assets" ^
+  --add-data "assets\pardus-f-klavye.ico;assets" ^
   run.py
 
 echo.

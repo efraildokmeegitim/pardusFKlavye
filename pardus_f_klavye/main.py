@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import sys
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
 
 from pardus_f_klavye import APP_ID, APP_NAME
 from pardus_f_klavye.core.profiles import ProfileManager
 from pardus_f_klavye.core.storage import ProgressStore
-from pardus_f_klavye.ui.main_window import MainWindow
+from pardus_f_klavye.ui.main_window import MainWindow, resolve_icon_path
 from pardus_f_klavye.ui.theme import apply_theme
 
 
@@ -16,6 +17,9 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setDesktopFileName(APP_ID)
+    icon_path = resolve_icon_path()
+    if icon_path is not None:
+        app.setWindowIcon(QIcon(str(icon_path)))
 
     pm = ProfileManager()
     active = pm.get_active_profile()

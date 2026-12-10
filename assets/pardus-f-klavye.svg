@@ -1,6 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect x="8" y="8" width="112" height="112" rx="24" fill="#131A24" stroke="#22B8CF" stroke-width="4"/>
-  <rect x="24" y="28" width="80" height="56" rx="12" fill="#1D2836" stroke="#314258" stroke-width="2"/>
-  <text x="64" y="69" text-anchor="middle" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="38" font-weight="700" fill="#22B8CF">F</text>
-  <rect x="34" y="94" width="60" height="10" rx="5" fill="#F59E0B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="100%" stop-color="#172235"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22B8CF" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#22B8CF" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="skirtGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#142338"/>
+      <stop offset="100%" stop-color="#0A1320"/>
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#233854"/>
+      <stop offset="100%" stop-color="#152438"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3BC9DB"/>
+      <stop offset="100%" stop-color="#0D7C8C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Squircle Badge -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="8"/>
+
+  <!-- Subtle Keycap Drop Shadow -->
+  <rect x="84" y="96" width="344" height="340" rx="64" fill="#050911" opacity="0.70"/>
+
+  <!-- Mechanical Keycap Outer Skirt -->
+  <rect x="84" y="84" width="344" height="340" rx="62" fill="url(#skirtGrad)" stroke="#2C4260" stroke-width="4"/>
+
+  <!-- Mechanical Keycap Top Face -->
+  <rect x="112" y="102" width="288" height="278" rx="44" fill="url(#faceGrad)" stroke="#22B8CF" stroke-opacity="0.45" stroke-width="3"/>
+
+  <!-- Top-Face Inner Specular Highlight -->
+  <path d="M 156 106 H 356 A 40 40 0 0 1 396 146" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Precision Teal Accent Pill (Top-Right of Keycap) -->
+  <rect x="314" y="132" width="54" height="22" rx="11" fill="url(#tealGrad)"/>
+  <circle cx="328" cy="143" r="4" fill="#FFFFFF" opacity="0.9"/>
+  <rect x="338" y="140" width="20" height="6" rx="3" fill="#FFFFFF" opacity="0.85"/>
+
+  <!-- Geometric Bold "F" Mark -->
+  <path d="M 192 156
+           H 306
+           A 12 12 0 0 1 318 168
+           V 184
+           A 12 12 0 0 1 306 196
+           H 234
+           V 226
+           H 290
+           A 12 12 0 0 1 302 238
+           V 252
+           A 12 12 0 0 1 290 264
+           H 234
+           V 312
+           A 12 12 0 0 1 222 324
+           H 192
+           A 12 12 0 0 1 180 312
+           V 168
+           A 12 12 0 0 1 192 156 Z"
+        fill="#F8FAFC"/>
+
+  <!-- Tactile Home-Row Bump Bar (Pardus Amber/Gold) -->
+  <rect x="180" y="340" width="152" height="16" rx="8" fill="url(#amberGrad)"/>
 </svg>

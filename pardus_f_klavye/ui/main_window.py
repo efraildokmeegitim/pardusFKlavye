@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Dict, List, Optional
 
 from PyQt6.QtCore import Qt
@@ -33,15 +34,23 @@ from pardus_f_klavye.ui.theme import apply_theme
 from pardus_f_klavye.ui.typing_view import TypingView
 
 
-def _resolve_icon_path() -> Optional[Path]:
-    candidates = [
-        Path(__file__).resolve().parents[2] / "assets" / "pardus-f-klavye.svg",
-        Path("/usr/share/icons/hicolor/scalable/apps/pardus-f-klavye.svg"),
+def resolve_icon_path() -> Optional[Path]:
+    names = ["pardus-f-klavye.ico", "pardus-f-klavye.svg"] if sys.platform == "win32" else [
+        "pardus-f-klavye.svg",
+        "pardus-f-klavye.ico",
     ]
-    for p in candidates:
-        if p.exists():
-            return p
-    return None
+    roots: List[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        roots.append(Path(meipass) / "assets")
+    roots.append(Path(__file__).resolve().parents[2] / "assets")
+    for root in roots:
+        for name in names:
+            p = root / name
+            if p.exists():
+                return p
+    sys_svg = Path("/usr/share/icons/hicolor/scalable/apps/pardus-f-klavye.svg")
+    return sys_svg if sys_svg.exists() else None
 
 
 class MainWindow(QMainWindow):
@@ -73,7 +82,7 @@ class MainWindow(QMainWindow):
         self.resize(1180, 790)
         self.setMinimumSize(940, 660)
 
-        icon_path = _resolve_icon_path()
+        icon_path = resolve_icon_path()
         if icon_path is not None:
             self.setWindowIcon(QIcon(str(icon_path)))
 
@@ -96,12 +105,26 @@ class MainWindow(QMainWindow):
         rail_lay.setContentsMargins(14, 20, 14, 16)
         rail_lay.setSpacing(6)
 
+        brand_row = QHBoxLayout()
+        brand_row.setSpacing(10)
+        icon_path = resolve_icon_path()
+        if icon_path is not None:
+            lbl_logo = QLabel()
+            lbl_logo.setFixedSize(36, 36)
+            lbl_logo.setPixmap(QIcon(str(icon_path)).pixmap(36, 36))
+            brand_row.addWidget(lbl_logo)
+
+        brand_text_col = QVBoxLayout()
+        brand_text_col.setSpacing(1)
         brand_title = QLabel(APP_NAME)
         brand_title.setObjectName("BrandTitle")
         self.brand_sub = QLabel(f"v{VERSION} • {self.profile_name}")
         self.brand_sub.setObjectName("BrandSub")
-        rail_lay.addWidget(brand_title)
-        rail_lay.addWidget(self.brand_sub)
+        brand_text_col.addWidget(brand_title)
+        brand_text_col.addWidget(self.brand_sub)
+        brand_row.addLayout(brand_text_col, 1)
+
+        rail_lay.addLayout(brand_row)
         rail_lay.addSpacing(18)
 
         nav_items = [

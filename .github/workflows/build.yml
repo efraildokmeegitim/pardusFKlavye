@@ -47,7 +47,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build Windows EXE
         run: |
-          python -m PyInstaller --noconfirm --clean --noconsole --onefile --name "PardusFKlavye" --add-data "pardus_f_klavye\data\adalet_metinleri.json;pardus_f_klavye\data" --add-data "assets\pardus-f-klavye.svg;assets" run.py
+          python -m PyInstaller --noconfirm --clean --noconsole --onefile --name "PardusFKlavye" --icon "assets\pardus-f-klavye.ico" --add-data "pardus_f_klavye\data\adalet_metinleri.json;pardus_f_klavye\data" --add-data "assets\pardus-f-klavye.svg;assets" --add-data "assets\pardus-f-klavye.ico;assets" run.py
       - name: Upload Windows .exe artifact
         uses: actions/upload-artifact@v4
         with:

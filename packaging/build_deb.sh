@@ -14,6 +14,9 @@ mkdir -p "${BUILD_DIR}/usr/lib/pardus-f-klavye"
 mkdir -p "${BUILD_DIR}/usr/bin"
 mkdir -p "${BUILD_DIR}/usr/share/applications"
 mkdir -p "${BUILD_DIR}/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "${BUILD_DIR}/usr/share/icons/hicolor/48x48/apps"
+mkdir -p "${BUILD_DIR}/usr/share/icons/hicolor/128x128/apps"
+mkdir -p "${BUILD_DIR}/usr/share/icons/hicolor/256x256/apps"
 mkdir -p "${ROOT_DIR}/dist"
 
 cp -r "${ROOT_DIR}/pardus_f_klavye" "${BUILD_DIR}/usr/lib/pardus-f-klavye/"
@@ -21,6 +24,9 @@ find "${BUILD_DIR}/usr/lib/pardus-f-klavye" -name "__pycache__" -type d -exec rm
 
 cp "${ROOT_DIR}/packaging/pardus-f-klavye.desktop" "${BUILD_DIR}/usr/share/applications/pardus-f-klavye.desktop"
 cp "${ROOT_DIR}/assets/pardus-f-klavye.svg" "${BUILD_DIR}/usr/share/icons/hicolor/scalable/apps/pardus-f-klavye.svg"
+cp "${ROOT_DIR}/assets/icons/48x48.png" "${BUILD_DIR}/usr/share/icons/hicolor/48x48/apps/pardus-f-klavye.png"
+cp "${ROOT_DIR}/assets/icons/128x128.png" "${BUILD_DIR}/usr/share/icons/hicolor/128x128/apps/pardus-f-klavye.png"
+cp "${ROOT_DIR}/assets/icons/256x256.png" "${BUILD_DIR}/usr/share/icons/hicolor/256x256/apps/pardus-f-klavye.png"
 
 cat <<'EOF' > "${BUILD_DIR}/usr/bin/pardus-f-klavye"
 #!/usr/bin/env bash
