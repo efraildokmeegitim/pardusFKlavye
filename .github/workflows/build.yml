@@ -3,7 +3,11 @@ name: Build Pardus & Windows Packages
 on:
   push:
     branches: [ master, main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test-and-deb:
@@ -49,3 +53,29 @@ jobs:
         with:
           name: pardus-f-klavye-windows-exe
           path: dist/PardusFKlavye.exe
+
+  publish-release:
+    needs: [test-and-deb, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Pardus .deb
+        uses: actions/download-artifact@v4
+        with:
+          name: pardus-f-klavye-deb
+          path: release-assets
+      - name: Download Windows .exe
+        uses: actions/download-artifact@v4
+        with:
+          name: pardus-f-klavye-windows-exe
+          path: release-assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Pardus F Klavye ${{ github.ref_name }}"
+          body: |
+            ### Pardus F Klavye — Hazır Kurulum Paketleri
+            - **Pardus / Debian / Ubuntu:** `pardus-f-klavye_*.deb` dosyasını indirip `sudo apt install ./pardus-f-klavye_*.deb` komutuyla veya çift tıklayarak kurabilirsiniz.
+            - **Windows 10 / 11:** `PardusFKlavye.exe` dosyasını indirip doğrudan çalıştırabilirsiniz (Python kurulumu gerekmez).
+          files: |
+            release-assets/*
